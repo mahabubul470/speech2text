@@ -11,6 +11,7 @@ from typing import Any
 from dotenv import load_dotenv
 from flask import Flask, jsonify, request
 from utils.video_utils import build_srt_file_callable
+from utils.s3_storage import S3Storage
 
 # Configure logging
 logging.basicConfig(
@@ -106,6 +107,45 @@ def create_app() -> Flask:
             return jsonify({
                 "success": False,
                 "error": f"Internal server error: {e!s}",
+            }), 500
+
+    @app.route("/download", methods=["GET"])
+    def download_srt() -> Any:
+        """Generate presigned URL for SRT download.
+        
+        Query parameters:
+            key: S3 object key (e.g., 'srt/project123.srt')
+            
+        Returns:
+            JSON response with presigned URL or error.
+        """
+        try:
+            # Get the key from query parameters
+            key = request.args.get('key')
+            if not key:
+                return jsonify({
+                    "success": False,
+                    "error": "Missing 'key' parameter"
+                }), 400
+            
+            # Initialize S3 storage
+            s3_storage = S3Storage()
+            
+            # Generate presigned URL with 15-minute expiry
+            presigned_url = s3_storage.generate_presigned_url(key, expiry_seconds=900)
+            
+            return jsonify({
+                "success": True,
+                "url": presigned_url,
+                "expiry_seconds": 900,
+                "key": key
+            }), 200
+            
+        except Exception as e:
+            logger.exception("Error generating presigned URL")
+            return jsonify({
+                "success": False,
+                "error": f"Failed to generate download URL: {str(e)}"
             }), 500
 
     return app

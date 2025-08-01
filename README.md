@@ -59,6 +59,11 @@ Configure the service by setting these variables in your `.env` file:
 | `FLASK_DEBUG` | Enable Flask debug mode | `0`, `1` | `1` |
 | `WHISPER_PROVIDER` | ASR provider selection | `openai`, `faster-whisper`, `auto` | `auto` |
 | `OPEN_AI_KEY` | OpenAI API key | String | None |
+| `S3_BUCKET_NAME` | S3 bucket for SRT storage | String | `asr-outputs` |
+| `AWS_ACCESS_KEY_ID` | AWS access key | String | `test` |
+| `AWS_SECRET_ACCESS_KEY` | AWS secret key | String | `test` |
+| `AWS_DEFAULT_REGION` | AWS region | String | `us-east-1` |
+| `LOCALSTACK_ENDPOINT` | LocalStack S3 endpoint | URL | None |
 
 ### Provider Modes
 
@@ -119,6 +124,42 @@ curl -X POST -F "audio=@audio.wav" \
 }
 ```
 
+### Download SRT File
+
+```
+GET /download?key=<s3_key>
+```
+
+Generates a presigned URL for downloading SRT files from S3.
+
+**Query Parameters:**
+- `key` (required): S3 object key (e.g., `srt/project123.srt`)
+
+**Example Request:**
+```bash
+curl "http://localhost:5000/download?key=srt/project123.srt"
+```
+
+**Success Response (200):**
+```json
+{
+  "success": true,
+  "url": "https://asr-outputs.s3.amazonaws.com/srt/project123.srt?...",
+  "expiry_seconds": 900,
+  "key": "srt/project123.srt"
+}
+```
+
+**Error Response (400/500):**
+```json
+{
+  "success": false,
+  "error": "Missing 'key' parameter"
+}
+```
+
+**Note:** The presigned URL expires after 15 minutes (900 seconds).
+
 ## Development
 
 ### Local Setup
@@ -158,14 +199,57 @@ python -m pytest tests/ --cov=src --cov-report=html
 │   ├── app.py              # Flask application
 │   └── utils/
 │       ├── asr_local.py    # Local ASR implementation
+│       ├── s3_storage.py   # S3 storage utilities
 │       └── video_utils.py  # ASR provider switching logic
 ├── tests/                  # Unit tests
+│   ├── test_asr_fallback.py # ASR fallback tests
+│   └── test_s3_download.py  # S3 download tests
 ├── docker-compose.yml      # Docker composition
 ├── Dockerfile             # Container definition
 ├── requirements.txt       # Python dependencies
+├── dev.env               # Development environment
+├── test.env              # Test environment
 ├── .env.example          # Environment template
 └── .env                  # Environment variables (git-ignored)
 ```
+
+## S3 Storage & Downloads
+
+The service automatically stores generated SRT files in S3 (or LocalStack for local development). This enables:
+
+- Persistent storage of transcription results
+- Secure downloads via presigned URLs
+- Easy integration with other services
+
+### LocalStack Setup (Development)
+
+For local development with S3-compatible storage:
+
+1. Add LocalStack to your `docker-compose.yml`:
+```yaml
+services:
+  localstack:
+    image: localstack/localstack
+    environment:
+      - SERVICES=s3
+    ports:
+      - "4566:4566"
+```
+
+2. Configure environment variables:
+```bash
+LOCALSTACK_ENDPOINT=http://localstack:4566
+S3_BUCKET_NAME=asr-outputs
+```
+
+### Production S3 Setup
+
+For production AWS S3:
+
+1. Create an S3 bucket
+2. Configure IAM permissions for `s3:GetObject`, `s3:PutObject`
+3. Set environment variables with real AWS credentials
+4. Remove `LOCALSTACK_ENDPOINT` from configuration
 
 ## Troubleshooting
 
@@ -187,6 +271,61 @@ If you encounter memory issues with local processing:
 - Use a smaller model (tiny or base)
 - Increase Docker memory allocation
 - Process shorter audio files
+
+## ASR Provider Switch
+
+### How to Run with Different Providers
+
+#### OpenAI Provider
+To use OpenAI's Whisper API for transcription:
+
+1. Set your OpenAI API key:
+```bash
+OPEN_AI_KEY=your_openai_api_key_here
+```
+
+2. Configure the provider:
+```bash
+WHISPER_PROVIDER=openai
+```
+
+3. Keep the current flow as-is - the service will use OpenAI's API exclusively.
+
+#### Local Provider (faster-whisper)
+To use local transcription with faster-whisper:
+
+1. Install faster-whisper (if running locally):
+```bash
+pip install faster-whisper==1.0.3
+```
+
+2. Configure the provider:
+```bash
+WHISPER_PROVIDER=faster-whisper
+```
+
+3. The service will use the local faster-whisper model for all transcriptions.
+
+#### Auto Mode (Recommended)
+For automatic fallback from OpenAI to local processing:
+
+```bash
+WHISPER_PROVIDER=auto
+```
+
+This mode tries OpenAI first and automatically falls back to local processing on any error (rate limits, network issues, etc.).
+
+### Security Note
+- **Never commit secrets or API keys** to the repository
+- Always use environment files (.env) for sensitive configuration
+- The `.gitignore` file is configured to exclude `.env` files automatically
+
+### FFmpeg Troubleshooting
+If you encounter audio processing issues during local runs:
+- Ensure FFmpeg is installed on your system
+- For Ubuntu/Debian: `sudo apt-get install ffmpeg`
+- For macOS: `brew install ffmpeg`
+- Reference: [FFmpeg Download Page](https://ffmpeg.org/download.html)
 
 ## Architecture
 

@@ -12,6 +12,7 @@ from typing import Any
 import requests
 
 from .asr_local import transcribe_local
+from .s3_storage import S3Storage
 
 logger = logging.getLogger(__name__)
 
@@ -118,7 +119,16 @@ def build_srt_file_callable(
         transcription_data = json.loads(verbose_json_bytes)
 
         # Convert to SRT format (simplified)
-        _convert_to_srt(transcription_data)
+        srt_content = _convert_to_srt(transcription_data)
+
+        # Upload to S3
+        try:
+            s3_storage = S3Storage()
+            s3_key = s3_storage.upload_srt(project_id, srt_content)
+            logger.info(f"SRT uploaded to S3 with key: {s3_key}")
+        except Exception as s3_error:
+            logger.warning(f"Failed to upload to S3: {s3_error}")
+            # Continue without S3 upload - don't fail the whole process
 
         # Update project status
         update_status_func("MEDIA_SRT_CREATED")
