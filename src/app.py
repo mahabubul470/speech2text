@@ -37,6 +37,20 @@ def load_env_vars() -> None:
     logger.info("WHISPER_PROVIDER: %s", os.getenv('WHISPER_PROVIDER', 'not set'))
 
 
+def download_model_on_startup() -> None:
+    """Download the faster-whisper model on startup if not already cached."""
+    provider = os.getenv("WHISPER_PROVIDER", "auto")
+    if provider in ["faster-whisper", "auto"]:
+        try:
+            logger.info("Checking/downloading faster-whisper model...")
+            from faster_whisper import WhisperModel
+            # This will download the model if not already cached
+            model = WhisperModel("tiny", device="cpu", compute_type="int8")
+            logger.info("✓ Model ready!")
+        except Exception as e:
+            logger.warning(f"Failed to pre-download model: {e}")
+
+
 def create_app() -> Flask:
     """Create and configure the Flask application.
 
@@ -47,6 +61,9 @@ def create_app() -> Flask:
 
     # Load environment variables
     load_env_vars()
+    
+    # Download model on startup
+    download_model_on_startup()
 
     # Configure app
     app.config["MAX_CONTENT_LENGTH"] = 100 * 1024 * 1024  # 100MB max file size

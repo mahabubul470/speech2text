@@ -24,7 +24,7 @@ A Flask-based automatic speech recognition (ASR) service with intelligent fallba
 1. Clone the repository:
 ```bash
 git clone <repository-url>
-cd random_dude
+cd audio-app
 ```
 
 2. Copy the environment file:

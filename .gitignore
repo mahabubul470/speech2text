@@ -169,3 +169,4 @@ temp/
 ./ruff_cache
 ./coverage_html_report/
 ./coverage.xml
+./localstack_data/
