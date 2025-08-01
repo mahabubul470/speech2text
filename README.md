@@ -23,8 +23,8 @@ A Flask-based automatic speech recognition (ASR) service with intelligent fallba
 
 1. Clone the repository:
 ```bash
-git clone <repository-url>
-cd audio-app
+git clone git@github.com:mahabubul470/speech2text.git
+cd speech2text
 ```
 
 2. Copy the environment file:
@@ -47,6 +47,11 @@ docker compose up -d
 curl http://localhost:5000/health
 ```
 
+**Note:** To run on a different port, set `APP_PORT` in your `.env` file:
+```bash
+APP_PORT=8080
+```
+
 ## Configuration
 
 ### Environment Variables
@@ -57,6 +62,7 @@ Configure the service by setting these variables in your `.env` file:
 |----------|-------------|---------|---------|
 | `FLASK_ENV` | Flask environment | `development`, `production` | `development` |
 | `FLASK_DEBUG` | Enable Flask debug mode | `0`, `1` | `1` |
+| `APP_PORT` | Application port | Number | `5000` |
 | `WHISPER_PROVIDER` | ASR provider selection | `openai`, `faster-whisper`, `auto` | `auto` |
 | `OPEN_AI_KEY` | OpenAI API key | String | None |
 | `S3_BUCKET_NAME` | S3 bucket for SRT storage | String | `asr-outputs` |
@@ -386,6 +392,3 @@ This will:
 - The `.gitignore` file automatically excludes `.env`
 - Consider rate limiting for public deployments
 
-## License
-
-This project is provided as-is for educational and demonstration purposes.
