@@ -95,6 +95,40 @@ def create_app() -> Flask:
                 }), 400
 
             audio_file = request.files["audio"]
+            
+            # Validate file
+            if audio_file.filename == '':
+                return jsonify({
+                    "success": False,
+                    "error": "No file selected",
+                }), 400
+            
+            # Check file extension
+            allowed_extensions = {'.mp3', '.wav', '.m4a', '.mp4', '.mpeg', '.mpga', '.webm'}
+            file_ext = os.path.splitext(audio_file.filename)[1].lower()
+            if file_ext not in allowed_extensions:
+                return jsonify({
+                    "success": False,
+                    "error": f"Invalid file type. Allowed types: {', '.join(allowed_extensions)}",
+                }), 400
+            
+            # Check file size (already handled by MAX_CONTENT_LENGTH, but let's be explicit)
+            audio_file.seek(0, os.SEEK_END)
+            file_size = audio_file.tell()
+            audio_file.seek(0)  # Reset to beginning
+            
+            if file_size == 0:
+                return jsonify({
+                    "success": False,
+                    "error": "Uploaded file is empty",
+                }), 400
+            
+            if file_size > app.config["MAX_CONTENT_LENGTH"]:
+                return jsonify({
+                    "success": False,
+                    "error": f"File too large. Maximum size: {app.config['MAX_CONTENT_LENGTH'] / (1024*1024)}MB",
+                }), 400
+            
             audio_bytes = audio_file.read()
 
             # Mock status update function

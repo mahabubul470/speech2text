@@ -103,9 +103,27 @@ Transcribes an audio file using the configured ASR provider.
 
 **Example Request:**
 ```bash
-curl -X POST -F "audio=@audio.wav" \
+# From the project root directory
+curl -X POST -F "audio=@assets/audio.mp3" \
   http://localhost:5000/build_srt_file/project123
+
+# Or with a different audio format
+curl -X POST -F "audio=@assets/sample.wav" \
+  http://localhost:5000/build_srt_file/test_project
 ```
+
+**Supported Audio Formats:**
+- `.mp3` - MPEG Audio Layer 3
+- `.wav` - Waveform Audio File Format
+- `.m4a` - MPEG-4 Audio
+- `.mp4` - MPEG-4 (with audio track)
+- `.mpeg` / `.mpga` - MPEG Audio
+- `.webm` - WebM Audio
+
+**File Validation:**
+- Maximum file size: 100MB
+- File must not be empty
+- File extension must be one of the supported formats
 
 **Success Response (200):**
 ```json
@@ -204,6 +222,8 @@ python -m pytest tests/ --cov=src --cov-report=html
 ├── tests/                  # Unit tests
 │   ├── test_asr_fallback.py # ASR fallback tests
 │   └── test_s3_download.py  # S3 download tests
+├── assets/                # Sample audio files
+│   └── audio.mp3         # Sample audio for testing
 ├── docker-compose.yml      # Docker composition
 ├── Dockerfile             # Container definition
 ├── requirements.txt       # Python dependencies
