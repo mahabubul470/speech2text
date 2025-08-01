@@ -116,6 +116,9 @@ venv.bak/
 # Don't ignore our specific env files
 !dev.env
 !test.env
+!prod.env.example
+# But do ignore the actual production env
+prod.env
 
 # Spyder project settings
 .spyderproject

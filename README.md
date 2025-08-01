@@ -54,6 +54,25 @@ APP_PORT=8080
 
 ## Configuration
 
+### Environment Files
+
+The application supports different environment configurations:
+
+- **`.env.example`** - Template with all available environment variables
+- **`dev.env`** - Development configuration (uses LocalStack)
+- **`test.env`** - Test configuration (uses faster-whisper only)
+- **`prod.env.example`** - Production template (use real AWS)
+
+Copy the appropriate example file and modify as needed:
+```bash
+# For development
+cp dev.env .env
+
+# For production
+cp prod.env.example prod.env
+# Edit prod.env with real credentials
+```
+
 ### Environment Variables
 
 Configure the service by setting these variables in your `.env` file:
@@ -233,10 +252,11 @@ python -m pytest tests/ --cov=src --cov-report=html
 ├── docker-compose.yml      # Docker composition
 ├── Dockerfile             # Container definition
 ├── requirements.txt       # Python dependencies
+├── .env.example          # General environment template
 ├── dev.env               # Development environment
-├── test.env              # Test environment
-├── .env.example          # Environment template
-└── .env                  # Environment variables (git-ignored)
+├── test.env              # Test environment  
+├── prod.env.example      # Production environment template
+└── .env                  # Active environment variables (git-ignored)
 ```
 
 ## S3 Storage & Downloads
