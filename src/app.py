@@ -1,0 +1,120 @@
+"""Flask application for ASR fallback demo.
+
+This module provides a simple Flask application to demonstrate
+the ASR provider switching functionality.
+"""
+
+import logging
+import os
+from typing import Any
+
+from dotenv import load_dotenv
+from flask import Flask, jsonify, request
+from utils.video_utils import build_srt_file_callable
+
+# Configure logging
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
+)
+logger = logging.getLogger(__name__)
+
+
+def load_env_vars() -> None:
+    """Load environment variables from .env files."""
+    env = os.getenv("FLASK_ENV", "development")
+
+    if env == "development":
+        load_dotenv("dev.env")
+    elif env == "testing":
+        load_dotenv("test.env")
+    else:
+        load_dotenv()
+
+    # Log configuration
+    logger.info("Environment: %s", env)
+    logger.info("WHISPER_PROVIDER: %s", os.getenv('WHISPER_PROVIDER', 'not set'))
+
+
+def create_app() -> Flask:
+    """Create and configure the Flask application.
+
+    Returns:
+        Configured Flask application instance.
+    """
+    app = Flask(__name__)
+
+    # Load environment variables
+    load_env_vars()
+
+    # Configure app
+    app.config["MAX_CONTENT_LENGTH"] = 100 * 1024 * 1024  # 100MB max file size
+
+    @app.route("/health", methods=["GET"])
+    def health_check() -> dict[str, Any]:
+        """Health check endpoint."""
+        return jsonify({
+            "status": "healthy",
+            "whisper_provider": os.getenv("WHISPER_PROVIDER", "not set"),
+        })
+
+    @app.route("/build_srt_file/<project_id>", methods=["POST"])
+    def build_srt_file(project_id: str) -> Any:
+        """Build SRT file for a project.
+
+        Args:
+            project_id: The project identifier.
+
+        Returns:
+            JSON response with success status and message.
+        """
+        try:
+            # Get audio data from request
+            if "audio" not in request.files:
+                return jsonify({
+                    "success": False,
+                    "error": "No audio file provided",
+                }), 400
+
+            audio_file = request.files["audio"]
+            audio_bytes = audio_file.read()
+
+            # Mock status update function
+            def update_status(status: str) -> None:
+                logger.info("Project %s status updated to: %s", project_id, status)
+
+            # Process the audio
+            success, message = build_srt_file_callable(
+                project_id,
+                audio_bytes,
+                update_status,
+            )
+
+            if success:
+                return jsonify({
+                    "success": True,
+                    "message": message,
+                    "project_id": project_id,
+                }), 200
+            return jsonify({
+                "success": False,
+                "error": message,
+            }), 500
+
+        except Exception as e:
+            logger.exception("Error processing request")
+            return jsonify({
+                "success": False,
+                "error": f"Internal server error: {e!s}",
+            }), 500
+
+    return app
+
+
+if __name__ == "__main__":
+    app = create_app()
+    app.run(
+        host="0.0.0.0",
+        port=5000,
+        debug=os.getenv("FLASK_DEBUG", "0") == "1",
+    )
